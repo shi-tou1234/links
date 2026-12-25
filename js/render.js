@@ -1,5 +1,5 @@
 /* ==========================================================================
-   render.js — buildCard + renderCards + renderSkeletons + renderStats + toggleFavorite
+   render.js — buildCard + renderCards + renderStats + toggleFavorite
    所有卡片统一为整卡渐变（featured 风格），保留尺寸变体与收藏功能
    ========================================================================== */
 const cardGrid = document.getElementById("cardGrid");
@@ -39,9 +39,8 @@ function createFavButton(isFav) {
 }
 
 /* ===== 单卡构建：div 卡片 + 整卡拉伸链接 + 独立收藏按钮（合法 HTML 嵌套） ===== */
-function buildCard(item, index) {
+function buildCard(item, index, isFav) {
   const size = inferSize(item);
-  const isFav = getFavorites().includes(item.url);
 
   const card = document.createElement("div");
   card.className = `nav-card nav-card--${size} post-card-reveal`;
@@ -116,29 +115,24 @@ function buildCard(item, index) {
   return card;
 }
 
-function renderCards(items) {
-  cardGrid.innerHTML = "";
-  items.forEach((item, index) => cardGrid.appendChild(buildCard(item, index)));
+// 每个站点只创建一次 DOM，保留收藏状态，重复筛选不重播入场动画。
+const cardsByUrl = new Map();
+function renderCards(items, favorites = new Set(getFavorites())) {
+  const visible = items.map((item, index) => {
+    const saved = favorites.has(item.url);
+    let card = cardsByUrl.get(item.url);
+    if (!card) {
+      card = buildCard(item, index, saved);
+      cardsByUrl.set(item.url, card);
+    } else {
+      const button = card.querySelector(".nav-card__fav");
+      button.classList.toggle("is-favorite", saved);
+      button.setAttribute("aria-label", saved ? "取消收藏" : "收藏");
+    }
+    return card;
+  });
+  cardGrid.replaceChildren(...visible);
   emptyHint.style.display = items.length ? "none" : "block";
-}
-
-/* ===== 骨架屏：整卡渐变风格 ===== */
-function renderSkeletons() {
-  cardGrid.innerHTML = Array.from({ length: 6 }).map(() => `
-    <div class="skeleton-card" aria-hidden="true">
-      <div class="skeleton-card__head">
-        <div class="skeleton-card__icon"></div>
-        <div class="skeleton-card__arrow"></div>
-      </div>
-      <div class="skeleton-card__line skeleton-card__line--title"></div>
-      <div class="skeleton-card__line"></div>
-      <div class="skeleton-card__line skeleton-card__line--short"></div>
-      <div class="skeleton-card__tags">
-        <div class="skeleton-card__tag"></div>
-        <div class="skeleton-card__tag"></div>
-      </div>
-    </div>
-  `).join("");
 }
 
 /* ===== Hero 统计（categoryCount 不含 favorites chip） ===== */
@@ -156,6 +150,5 @@ function renderStats() {
 /* 暴露到全局 */
 window.buildCard = buildCard;
 window.renderCards = renderCards;
-window.renderSkeletons = renderSkeletons;
 window.renderStats = renderStats;
 window.toggleFavorite = toggleFavorite;

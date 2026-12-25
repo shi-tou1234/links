@@ -9,34 +9,24 @@ const resetFilter = document.getElementById("resetFilter");
 let currentFilter = "all";
 const filterButtons = Array.from(document.querySelectorAll("[data-filter]"));
 
+// 站点数据固定，搜索时不用为每个按键重新拼接和转小写。
+const searchIndex = new Map(uniqueLinks.map(item =>
+  [item, [item.name, item.description, ...item.tags].join("\n").toLowerCase()]
+));
+
 function applyFilter(filter, keyword = "") {
+  clearTimeout(searchDebounceTimer);
   const kw = keyword.trim().toLowerCase();
-  let filtered;
+  const favorites = new Set(getFavorites());
+  const filtered = uniqueLinks.filter(item => {
+    const matches = filter === "favorites" ? favorites.has(item.url)
+      : filter === "all" || item.tags.includes(filter);
+    return matches && (!kw || searchIndex.get(item).includes(kw));
+  });
 
-  if (filter === "favorites") {
-    const favSet = new Set(getFavorites());
-    filtered = uniqueLinks.filter(item => favSet.has(item.url));
-  } else {
-    filtered = uniqueLinks.filter(item => {
-      const matchesFilter = filter === "all" || item.tags.includes(filter);
-      const matchesKeyword = !kw || item.name.toLowerCase().includes(kw) || item.description.toLowerCase().includes(kw) || item.tags.some(tag => tag.includes(kw));
-      return matchesFilter && matchesKeyword;
-    });
-  }
-
-  // favorites 模式下同样应用关键词过滤
-  if (filter === "favorites" && kw) {
-    filtered = filtered.filter(item =>
-      item.name.toLowerCase().includes(kw) ||
-      item.description.toLowerCase().includes(kw) ||
-      item.tags.some(tag => tag.includes(kw))
-    );
-  }
-
-  renderCards(filtered);
-  if (typeof window.initPostCardReveal === "function") {
-    window.initPostCardReveal();
-  }
+  renderCards(filtered, favorites);
+  document.getElementById("resultCount").textContent = `找到 ${filtered.length} 个站点`;
+  initPostCardReveal();
 }
 
 /* 每个分类的站点计数徽章；favorites chip 显示已收藏 url 数 */
@@ -86,7 +76,7 @@ filterButtons.forEach(button => {
   button.addEventListener("click", () => setActiveFilter(button.dataset.filter));
 });
 
-/* 搜索防抖：停止输入 120ms 后再全量重渲染，避免每个按键都重建卡片 */
+/* 搜索防抖：停止输入 120ms 后更新可见卡片 */
 let searchDebounceTimer = null;
 siteSearch.addEventListener("input", () => {
   searchBox.classList.toggle("has-value", siteSearch.value.length > 0);
