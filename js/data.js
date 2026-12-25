@@ -98,7 +98,9 @@ function inferSize(item) {
 /* 收藏存储键 */
 const FAV_KEY = "ee-guide-favorites";
 
+let sessionFavorites = null;
 function getFavorites() {
+  if (sessionFavorites) return sessionFavorites.slice();
   try {
     const raw = localStorage.getItem(FAV_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
@@ -113,7 +115,9 @@ function getFavorites() {
 function setFavorites(list) {
   try {
     localStorage.setItem(FAV_KEY, JSON.stringify(list));
+    sessionFavorites = null;
   } catch (e) {
+    sessionFavorites = list.slice();
     console.warn("收藏保存失败：localStorage 不可用", e);
   }
 }

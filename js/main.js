@@ -6,12 +6,9 @@ document.addEventListener("DOMContentLoaded", () => {
   initParticles();
   renderStats();
   initFilterCounts();
-  renderSkeletons();
-  // 骨架短暂展示后替换为真实卡片，营造加载节奏
-  setTimeout(() => {
-    renderCards(uniqueLinks);
-    initPostCardReveal();
-  }, 220);
+  // 数据随脚本就绪，初始显示也遵循浏览器恢复的搜索内容。
+  searchBox.classList.toggle("has-value", !!siteSearch.value);
+  applyFilter(currentFilter, siteSearch.value);
   setTimeout(typeWriter, 400);
   // Hero 卡片入场
   const heroReveal = document.querySelector(".hero-card.reveal");

@@ -112,11 +112,12 @@ function typeWriter() {
 /* ===== Scroll-triggered card reveal（去 blur，仅 opacity + transform） ===== */
 let revealObserver = null;
 function initPostCardReveal() {
-  const cards = document.querySelectorAll("[data-card-reveal]");
+  revealObserver?.disconnect();
+  const cards = document.querySelectorAll("[data-card-reveal]:not(.is-visible)");
   if (cards.length === 0) return;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduceMotion) {
+  if (reduceMotion || !("IntersectionObserver" in window)) {
     cards.forEach(card => {
       card.classList.remove("post-card-reveal");
       card.classList.add("is-visible");
@@ -124,8 +125,6 @@ function initPostCardReveal() {
     return;
   }
 
-  // 复用同一个 Observer：先断开旧监听，避免反复筛选时累积泄漏
-  if (revealObserver) revealObserver.disconnect();
   revealObserver = new IntersectionObserver(
     (entries, currentObserver) => {
       entries.forEach(entry => {
